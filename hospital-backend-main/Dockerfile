@@ -1,0 +1,25 @@
+# ---------- Build stage ----------
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+
+COPY pom.xml .
+RUN mvn -B -DskipTests dependency:go-offline
+
+COPY src ./src
+RUN mvn -B -DskipTests clean install package
+
+# ---------- Run stage ----------
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+COPY --from=build /app/target/*.jar app.jar
+
+# Create persistent data directory
+RUN mkdir -p /app/data
+
+ENV JAVA_OPTS=""
+EXPOSE 8081
+
+VOLUME ["/app/data"]
+
+ENTRYPOINT ["sh","-c","java $JAVA_OPTS -jar app.jar"]
